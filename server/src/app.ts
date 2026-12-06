@@ -25,9 +25,7 @@ export function createApiApp(options: { repo?: DatabaseRepository; sync?: SyncSe
 
   // SEO Endpoints: robots.txt and dynamic sitemap.xml
   app.get('/robots.txt', (req, res) => {
-    const baseUrl =
-      process.env.APP_URL?.replace(/\/$/, '') ||
-      `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
+    const baseUrl = `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
     res.type('text/plain').send(
       [
         'User-agent: *',
@@ -40,9 +38,7 @@ export function createApiApp(options: { repo?: DatabaseRepository; sync?: SyncSe
   });
 
   app.get('/sitemap.xml', (req, res) => {
-    const baseUrl =
-      process.env.APP_URL?.replace(/\/$/, '') ||
-      `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
+    const baseUrl = `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
     const staticRoutes = ['', '/countries', '/numbers', '/about', '/privacy', '/terms', '/contact'];
     const settings = repo.getSettings();
     const { items } = repo.queryNumbers({
