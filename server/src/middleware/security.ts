@@ -5,7 +5,6 @@ import helmet from 'helmet';
 
 export function buildHelmetMiddleware() {
   return helmet({
-    // Preview environment renders inside an iframe; keep X-Content-Type-Options, Referrer-Policy, etc.
     frameguard: false,
     contentSecurityPolicy: false,
     crossOriginEmbedderPolicy: false,
@@ -16,24 +15,23 @@ export function buildHelmetMiddleware() {
 
 export function buildCorsMiddleware() {
   const allowedOrigins = new Set<string>();
-  if (process.env.CLIENT_URL) allowedOrigins.add(process.env.CLIENT_URL.replace(/\/$/, ''));
-  if (process.env.APP_URL) allowedOrigins.add(process.env.APP_URL.replace(/\/$/, ''));
+  for (const value of [process.env.CLIENT_URL, process.env.APP_URL, process.env.RENDER_EXTERNAL_URL]) {
+    if (value) allowedOrigins.add(value.replace(/\/$/, ''));
+  }
 
   return cors({
     origin(origin, callback) {
-      // Allow same-origin / server-to-server / supertest requests without Origin header
       if (!origin) return callback(null, true);
       if (allowedOrigins.has(origin)) return callback(null, true);
-      try {
-        const parsed = new URL(origin);
-        if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') {
-          return callback(null, true);
+      if (process.env.NODE_ENV !== 'production') {
+        try {
+          const parsed = new URL(origin);
+          if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') {
+            return callback(null, true);
+          }
+        } catch {
+          return callback(new Error('Invalid CORS origin'));
         }
-        if (parsed.hostname.endsWith('.run.app') || parsed.hostname.endsWith('.onrender.com') || parsed.hostname.endsWith('.pages.dev')) {
-          return callback(null, true);
-        }
-      } catch {
-        return callback(new Error('Invalid CORS origin'));
       }
       return callback(new Error('Origin not allowed by CORS policy'));
     },
