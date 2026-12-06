@@ -38,7 +38,7 @@ const DEFAULT_SETTINGS: SystemSettingsMap = {
   paginationLimit: 24,
   publicVisibility: true,
   maintenanceMode: false,
-  demoMode: process.env.DEMO_MODE !== 'false',
+  demoMode: true,
 };
 
 export interface RepositoryOptions {
@@ -109,7 +109,7 @@ export class DatabaseRepository {
 
   private seedDefaults(): void {
     const now = new Date().toISOString();
-    const onlineSimEnabled = process.env.ONLINESIM_ENABLED === 'true';
+    const onlineSimEnabled = false;
 
     const defaultProviders: Omit<ProviderRecord, 'createdAt' | 'updatedAt'>[] = [
       {
@@ -165,20 +165,6 @@ export class DatabaseRepository {
         });
         changed = true;
       }
-    }
-
-    // Initialize optional env-configured admin if explicitly provided
-    const envUser = process.env.ADMIN_USERNAME?.trim();
-    const envHash = process.env.ADMIN_PASSWORD_HASH?.trim();
-    if (envUser && envHash && !this.state.admins.some((a) => a.username === envUser)) {
-      this.state.admins.push({
-        id: createId('adm'),
-        username: envUser,
-        passwordHash: envHash,
-        role: 'superadmin',
-        createdAt: now,
-      });
-      changed = true;
     }
 
     if (this.getSettings().demoMode) {
