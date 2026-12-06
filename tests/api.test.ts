@@ -221,4 +221,23 @@ describe('SMS HUB API & Security Integration Tests', () => {
     expect(goodLogin.status).toBe(200);
     expect(goodLogin.body.admin.passwordHash).toBeUndefined();
   });
+
+  it('never grants anonymous Demo Admin access in production', async () => {
+    const { app } = buildTestEnvironment();
+    const previousNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      const authStatus = await request(app).get('/api/admin/auth-status');
+      expect(authStatus.status).toBe(200);
+      expect(authStatus.body.authenticated).toBe(false);
+      expect(authStatus.body.demoAdminMode).toBe(false);
+
+      const dashboard = await request(app).get('/api/admin/dashboard');
+      expect(dashboard.status).toBe(401);
+    } finally {
+      if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previousNodeEnv;
+    }
+  });
+
 });
