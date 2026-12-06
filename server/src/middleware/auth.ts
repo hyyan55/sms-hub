@@ -15,8 +15,7 @@ export interface AuthenticatedRequest extends Request {
 export function isDemoAdminMode(repo: DatabaseRepository = db): boolean {
   if (process.env.NODE_ENV === 'production') return false;
   const settings = repo.getSettings();
-  const hasEnvAdmin = Boolean(process.env.ADMIN_USERNAME?.trim() && process.env.ADMIN_PASSWORD_HASH?.trim());
-  return settings.demoMode && !hasEnvAdmin;
+  return settings.demoMode;
 }
 
 export function extractSessionToken(req: Request): string | null {
