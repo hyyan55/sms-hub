@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: sms-hub-api
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3000
+      - key: DEMO_MODE
+        value: "true"
+      - key: ONLINESIM_ENABLED
+        value: "false"
+      - key: SMSRIVER_ENABLED
+        value: "false"
+      - key: SESSION_SECRET
+        generateValue: true
+
+  - type: web
+    name: sms-hub-static
+    runtime: static
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

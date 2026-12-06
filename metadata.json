@@ -1,0 +1,6 @@
+{
+  "name": "SMS HUB",
+  "description": "Browse publicly available SMS inboxes by country and view incoming messages from authorized public SMS providers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

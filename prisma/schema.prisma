@@ -1,0 +1,129 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Country {
+  id           String        @id @default(cuid())
+  name         String
+  isoCode      String        @unique @map("iso_code")
+  callingCode  String        @map("calling_code")
+  flag         String
+  createdAt    DateTime      @default(now()) @map("created_at")
+  phoneNumbers PhoneNumber[]
+
+  @@index([name])
+  @@map("countries")
+}
+
+model Provider {
+  id         String        @id @default(cuid())
+  name       String
+  slug       String        @unique
+  website    String
+  enabled    Boolean       @default(true)
+  status     String        @default("unknown")
+  lastSyncAt DateTime?     @map("last_sync_at")
+  lastError  String?       @map("last_error")
+  createdAt  DateTime      @default(now()) @map("created_at")
+  updatedAt  DateTime      @updatedAt @map("updated_at")
+  numbers    PhoneNumber[]
+  syncLogs   SyncLog[]
+
+  @@index([enabled, status])
+  @@map("providers")
+}
+
+model PhoneNumber {
+  id           String    @id @default(cuid())
+  providerId   String    @map("provider_id")
+  countryId    String    @map("country_id")
+  number       String
+  maskedNumber String    @map("masked_number")
+  status       String    @default("active")
+  lastSeenAt   DateTime  @default(now()) @map("last_seen_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  provider Provider  @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  country  Country   @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  messages Message[]
+
+  @@unique([providerId, number])
+  @@index([countryId, status])
+  @@index([providerId, status])
+  @@index([lastSeenAt])
+  @@map("phone_numbers")
+}
+
+model Message {
+  id                String           @id @default(cuid())
+  phoneNumberId     String           @map("phone_number_id")
+  providerMessageId String?          @map("provider_message_id")
+  sender            String
+  content           String
+  verificationCode  String?          @map("verification_code")
+  receivedAt        DateTime         @map("received_at")
+  contentHash       String           @map("content_hash")
+  createdAt         DateTime         @default(now()) @map("created_at")
+
+  phoneNumber     PhoneNumber      @relation(fields: [phoneNumberId], references: [id], onDelete: Cascade)
+  removalRequests RemovalRequest[]
+
+  @@unique([phoneNumberId, contentHash])
+  @@index([phoneNumberId, receivedAt])
+  @@index([receivedAt])
+  @@map("messages")
+}
+
+model Admin {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String   @map("password_hash")
+  role         String   @default("superadmin")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@map("admins")
+}
+
+model SyncLog {
+  id              String    @id @default(cuid())
+  providerId      String    @map("provider_id")
+  status          String
+  numbersFetched  Int       @default(0) @map("numbers_fetched")
+  messagesFetched Int       @default(0) @map("messages_fetched")
+  error           String?
+  startedAt       DateTime  @default(now()) @map("started_at")
+  completedAt     DateTime? @map("completed_at")
+
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@index([providerId, startedAt])
+  @@map("sync_logs")
+}
+
+model AppSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("app_settings")
+}
+
+model RemovalRequest {
+  id        String   @id @default(cuid())
+  messageId String   @map("message_id")
+  reason    String
+  status    String   @default("pending")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId, status])
+  @@map("removal_requests")
+}
