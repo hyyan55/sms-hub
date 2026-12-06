@@ -1,42 +1,32 @@
 # SMS HUB Deployment Guide
 
-## Architecture Summary
+## Current architecture
 
-SMS HUB consists of:
-- **Frontend**: React + Vite + TypeScript + Tailwind CSS + TanStack Query + React Router
-- **Backend**: Node.js + Express + TypeScript + Zod + Helmet + Rate Limiting
-- **Database Schema**: PostgreSQL + Prisma (`prisma/schema.prisma`, `prisma/migrations/0001_init/migration.sql`)
-- **Runtime Persistence**: Uses atomic disk persistence in `.data/smshub-db.json` when `DATABASE_URL` is unset (ideal for local previews), and connects to PostgreSQL when provisioned in production.
+- React + Vite + TypeScript frontend.
+- Node.js + Express + TypeScript API.
+- Local JSON persistence at `.data/smshub-db.json`.
+- Demo fixtures are enabled by default and are clearly marked as demo data.
+- PostgreSQL/Prisma schema files are retained for a future database migration; the current runtime repository does **not** connect to PostgreSQL.
 
-## Deploying to Render
+## Deploy to Render
 
-> Note: Free-tier PostgreSQL and free web service availability on Render/Cloudflare may change over time and often sleep or expire after inactivity windows. Verify current provider tier limits before production use.
+The repository's `render.yaml` creates one Node web service. The same service serves both the built frontend and `/api/*`, avoiding cross-origin API configuration.
 
-### 1. Database (PostgreSQL)
-1. Provision a PostgreSQL database in Render (or external managed PostgreSQL).
-2. Copy the internal/external connection string into `DATABASE_URL`.
-3. Apply the schema migration from `prisma/migrations/0001_init/migration.sql` (or `npx prisma migrate deploy` when Prisma CLI is installed in CI).
+1. Push the repository to GitHub.
+2. In Render, choose **New → Blueprint** and select this repository.
+3. Deploy the blueprint. No API keys, database URL, admin password, or manually generated secrets are required to boot.
+4. Open the generated `onrender.com` URL. The public site and API are served from the same origin.
+5. Open `/admin` and complete the one-time administrator setup. Use a strong password and store it safely. Production never grants anonymous demo-admin access.
 
-### 2. Backend Web Service (`sms-hub-api`)
-- **Build command**: `npm install && npm run build`
-- **Start command**: `npm start`
-- **Health check path**: `/api/health`
-- **Required environment variables**:
-  - `NODE_ENV=production`
-  - `PORT=3000`
-  - `DATABASE_URL=<postgres connection string>`
-  - `SESSION_SECRET=<random 32+ char hex secret>`
-  - `CLIENT_URL=<your frontend origin, e.g. https://smshub.pages.dev>`
-  - `ADMIN_USERNAME=<initial admin username>`
-  - `ADMIN_PASSWORD_HASH=<scrypt salt:hash generated locally>`
+## Important operational limits
 
-To generate `ADMIN_PASSWORD_HASH`:
-```bash
-node -e "const c=require('crypto');const s=c.randomBytes(16).toString('hex');console.log(s+':'+c.scryptSync('REPLACE_WITH_STRONG_PASSWORD',s,64).toString('hex'))"
-```
-If `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH` are omitted on first launch, visit `/admin` immediately after deploying to complete the one-time First-Run Administrator setup form.
+- The app uses local JSON file persistence today. Render's free web service filesystem is ephemeral; data and the first administrator may be lost on a rebuild, restart, or instance replacement. Do not use this storage mode for production user data.
+- To retain data reliably, a persistent storage service/database must be implemented and provisioned before public production use. The existing Prisma schema is not wired into the current repository class.
+- Render free services may sleep and free-tier terms can change.
+- OnlineSim is disabled by default. Enable it only after confirming its current API terms permit your intended display and redistribution. The upstream feed may change or become unavailable.
+- SMSRiver remains disabled because this project has no verified official public API permission for third-party redistribution.
+- Demo numbers and messages are fictional examples, not working phone numbers or real SMS inboxes.
 
-### 3. Static Frontend (`sms-hub-static` / Cloudflare Pages)
-- **Build command**: `npm install && npm run build`
-- **Publish directory**: `dist`
-- Configure SPA fallback routing (`/* -> /index.html`) and proxy `/api/*` requests to the backend service URL.
+## Optional environment variables
+
+The app boots without environment variables. Optional values are documented in `.env.example`. Do not place secrets in frontend variables or commit a real `.env` file.
