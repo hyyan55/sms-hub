@@ -30,3 +30,7 @@ The repository's `render.yaml` creates one Node web service. The same service se
 ## Optional environment variables
 
 The app boots without environment variables. Optional values are documented in `.env.example`. Do not place secrets in frontend variables or commit a real `.env` file.
+
+## Continuous integration
+
+GitHub Actions runs the TypeScript check, test suite, and frontend production build on pushes to `main` and pull requests targeting `main`.
