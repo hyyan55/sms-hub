@@ -14,31 +14,8 @@ export function buildHelmetMiddleware() {
 }
 
 export function buildCorsMiddleware() {
-  const allowedOrigins = new Set<string>();
-  for (const value of [process.env.CLIENT_URL, process.env.APP_URL, process.env.RENDER_EXTERNAL_URL]) {
-    if (value) allowedOrigins.add(value.replace(/\/$/, ''));
-  }
-
-  return cors({
-    origin(origin, callback) {
-      if (!origin) return callback(null, true);
-      if (allowedOrigins.has(origin)) return callback(null, true);
-      if (process.env.NODE_ENV !== 'production') {
-        try {
-          const parsed = new URL(origin);
-          if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') {
-            return callback(null, true);
-          }
-        } catch {
-          return callback(new Error('Invalid CORS origin'));
-        }
-      }
-      return callback(new Error('Origin not allowed by CORS policy'));
-    },
-    credentials: true,
-    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
-  });
+  // Frontend and API are served by the same origin; no cross-origin API access is needed.
+  return cors({ origin: false, credentials: true });
 }
 
 export const publicApiLimiter = rateLimit({
