@@ -1,12 +1,10 @@
 import crypto from 'crypto';
 
-// Ephemeral fallback secret per process when SESSION_SECRET env var is unset
+// Random process-local signing key; no environment secret is required.
 const EPHEMERAL_SECRET = crypto.randomBytes(32).toString('hex');
 
 export function getSessionSecret(): string {
-  return process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16
-    ? process.env.SESSION_SECRET
-    : EPHEMERAL_SECRET;
+  return EPHEMERAL_SECRET;
 }
 
 export function hashPassword(password: string): string {
