@@ -1,42 +1,47 @@
 # SMS HUB — Public SMS Inbox Platform
 
-SMS HUB is a full-stack public SMS inbox directory built with React, TypeScript, Express, Tailwind CSS, TanStack Query, and PostgreSQL/Prisma schemas. It enables visitors to browse publicly accessible phone numbers by country, inspect live incoming SMS messages from authorized public providers, copy extracted OTP verification codes, and report sensitive messages for removal.
+SMS HUB is a React + TypeScript frontend with a Node.js + Express API for browsing public SMS inbox listings from providers whose terms permit access and redistribution.
 
-## Zero-Config Demo Mode & Provider Compliance
-
-- **Demo Mode (Enabled by Default)**: Starts immediately without requiring `DATABASE_URL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`, `SESSION_SECRET`, or any external API keys. Displays clearly labeled `DEMO` countries, fictional documentation phone numbers (`+1 555-01xx`, `+44 7700 900xxx`, etc.), and sample OTP messages, plus a passwordless Demo Admin sandbox at `/admin`.
-- **OnlineSim (`https://onlinesim.io`)**: Disabled by default while running in Demo Mode. Can be enabled anytime in `/admin` → Providers (or via `ONLINESIM_ENABLED=true`) to fetch the official unauthenticated `GET https://onlinesim.io/api/getFreeList` feed.
-- **SMSRiver (`https://smsriver.com`)**: Automatically disabled (`unavailable`) because SMSRiver does not publish an official unauthenticated public API for third-party redistribution.
-
-## Local Installation
+## Start locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-No `.env` file or secret configuration is required to run locally or in preview. All variables in `.env.example` are optional.
+No `.env` file, API key, database URL, or secret is required for the local Demo Mode. Open the local URL printed by Vite/Express (default port 3000).
 
-The server starts on `http://localhost:3000` with Express API routes (`/api/*`), SEO routes (`/robots.txt`, `/sitemap.xml`), and Vite frontend serving.
+## Demo Mode
+
+- Demo Mode is enabled by default.
+- Demo numbers and messages are fictional fixtures and are visibly labeled as DEMO.
+- In local development only, the admin area offers a passwordless sandbox for trying the interface.
+- In production, anonymous admin access is disabled. The first administrator must be created through the one-time setup flow at `/admin`.
+
+## Providers
+
+- **OnlineSim**: integration adapter for its public feed is present, but disabled by default. Enable only after independently confirming that the provider's current terms permit your intended use and redistribution.
+- **SMSRiver**: disabled. No verified official unauthenticated public API permission is implemented; the project does not scrape its website.
+
+A provider integration being present does not guarantee that the upstream service is online, that numbers are available, or that messages may legally be republished.
+
+## Deployment
+
+The Render Blueprint in `render.yaml` deploys one Node web service that serves both the frontend and API from the same origin. No manually entered environment variables are required to start.
+
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for deployment steps and important storage limitations.
+
+## Important limitations
+
+- The current runtime persistence is an atomic local JSON file at `.data/smshub-db.json`.
+- The Prisma/PostgreSQL schema is present but is not connected to the runtime repository yet.
+- Render free service storage is ephemeral. Data and administrator accounts can be lost on restarts or redeploys. A persistent database adapter is required before relying on this for real users.
+- Never publish private OTP messages or numbers without the provider's permission and a lawful basis. Public inboxes are not private and may expose verification codes.
 
 ## Scripts
 
-- `npm run dev` — Start Express + Vite dev server on port 3000
-- `npm run build` — Build production frontend bundle to `dist/`
-- `npm start` — Run production Express server
-- `npm run lint` — TypeScript typecheck (`tsc --noEmit`)
-- `npm test` — Run unit, provider, database, and API security tests (`vitest run`)
-
-## Project Structure
-
-- `src/` — React + TypeScript frontend (`pages/`, `pages/admin/`, `components/`, `hooks/`, `services/`, `layouts/`, `types/`, `utils/`)
-- `server/src/` — Express REST API (`controllers/`, `routes/`, `middleware/`, `providers/`, `services/`, `jobs/`, `database/`, `utils/`, `types/`)
-- `prisma/` — PostgreSQL `schema.prisma` and initial SQL migration
-- `tests/` — Vitest & Supertest verification suite
-- `docs/` — Deployment instructions (`DEPLOYMENT.md`)
-- `render.yaml` — Render Web Service, Static Site, and PostgreSQL blueprint
-
-## Security Controls
-
-- **Admin Initialization**: Supports `ADMIN_USERNAME` / `ADMIN_PASSWORD_HASH` via environment variables or a one-time First-Run Admin setup form at `/admin` that permanently locks after claiming.
-- **Password & Session Security**: `crypto.scrypt` salted password hashing, HMAC-SHA256 signed `HttpOnly` session cookies, CSRF origin/header verification, Helmet headers, CORS allowlisting, Zod input validation, and rate limiting.
+- `npm run dev` — local development server
+- `npm run build` — build frontend assets
+- `npm start` — production server
+- `npm run lint` — TypeScript check
+- `npm test` — Vitest suite
